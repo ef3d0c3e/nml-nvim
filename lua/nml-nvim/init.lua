@@ -11,14 +11,36 @@ local M = {}
 ---@field codelens? boolean Show the status of `:run` blocks in code lenses (default true).
 ---@field fold? boolean Fold with the server's ranges: sections, blocks, lists (default true).
 ---@field picker? "auto"|"snacks"|"telescope"|"select" The picker of `:NmlSymbols` (default "auto": the first installed).
+---@field images? nml.ImageOptions|false Draw math, LaTeX, Graphviz, Typst and images in the buffer (Neovim 0.13, a terminal with the kitty graphics protocol).
+
+---@class nml.ImageOptions
+---@field inline? "cursor"|"always"|"never" Where inline math is drawn: under the cursor's line (default), under every line, or not.
+---@field scale? number The size of renders, relative to the text (default 1).
+---@field max_height? integer The most rows an image takes (default 20).
+---@field cell_size? [number, number] The size of the terminal's cells in pixels, if Neovim cannot tell it.
+---@field zindex? integer Where images are drawn: below the text when negative (default -1).
 
 ---@type nml.Options
-M.options = { lsp = true, conceal = true, style = true, code = true, follow = true, codelens = true, fold = true, picker = "auto" }
+M.options = {
+	lsp = true,
+	conceal = true,
+	style = true,
+	code = true,
+	follow = true,
+	codelens = true,
+	fold = true,
+	picker = "auto",
+	images = { inline = "cursor", scale = 1, max_height = 20, zindex = -1 },
+}
 
 --- Optional: the extras work without it, for a server registered by other means.
 ---@param opts? nml.Options
 function M.setup(opts)
-	M.options = vim.tbl_extend("force", M.options, opts or {})
+	opts = opts or {}
+	if opts.images == true then
+		opts.images = nil
+	end
+	M.options = vim.tbl_deep_extend("force", M.options, opts)
 	if not M.options.lsp then
 		return
 	end
@@ -47,7 +69,7 @@ function M.attach(client, bufnr)
 	attached[client.id][bufnr] = true
 
 	local extras = {}
-	for _, name in ipairs({ "conceal", "style", "code" }) do
+	for _, name in ipairs({ "conceal", "style", "code", "images" }) do
 		if M.options[name] then
 			extras[#extras + 1] = require("nml-nvim." .. name)
 		end
@@ -77,7 +99,7 @@ function M.detach(client_id, bufnr)
 	if attached[client_id] then
 		attached[client_id][bufnr] = nil
 	end
-	for _, name in ipairs({ "conceal", "style", "code" }) do
+	for _, name in ipairs({ "conceal", "style", "code", "images" }) do
 		require("nml-nvim." .. name).clear(bufnr)
 	end
 end

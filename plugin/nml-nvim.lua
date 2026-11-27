@@ -25,6 +25,16 @@ vim.api.nvim_create_user_command("NmlPreview", function()
 	require("nml-nvim.preview").open(vim.api.nvim_get_current_buf())
 end, { desc = "Preview the NML page in the browser, live" })
 
+vim.api.nvim_create_user_command("NmlImages", function(args)
+	require("nml-nvim.images").toggle(args.args ~= "" and args.args or nil)
+end, {
+	nargs = "?",
+	complete = function()
+		return { "on", "off", "toggle" }
+	end,
+	desc = "Draw NML's math, renders and images in the buffer, or stop",
+})
+
 vim.api.nvim_create_user_command("NmlRun", function()
 	require("nml-nvim.run").run(vim.api.nvim_get_current_buf())
 end, { desc = "Run the NML `:run` block under the cursor" })

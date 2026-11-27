@@ -1,7 +1,8 @@
 # nml-nvim
 
 Neovim support for [NML](https://github.com/ef3d0c3e/nml): the `nml` filetype, and drawing
-what the NML language server describes beyond the protocol. Requires Neovim 0.11.
+what the NML language server describes beyond the protocol. Requires Neovim 0.11, and 0.13 for
+images.
 
 The language server is `nml lsp`. It works with Neovim's own LSP client, with or without this
 plugin. It gives diagnostics, completion, hover, definitions, references, inlay hints, code
@@ -33,6 +34,13 @@ require("nml-nvim").setup({
 	codelens = true,       -- the status of `:run` blocks, in code lenses
 	fold = true,           -- fold sections, blocks and lists with the server's ranges
 	picker = "auto",       -- `:NmlSymbols`: "snacks", "telescope", "select", or the first installed
+	images = {             -- math, renders and images in the buffer, or false
+		inline = "cursor",   -- inline math: under the cursor's line, "always", or "never"
+		scale = 1,           -- the size of renders, relative to the text
+		max_height = 20,     -- the most rows an image takes
+		cell_size = nil,     -- { width, height } of a cell in pixels, if Neovim cannot tell it
+		zindex = -1,         -- negative: drawn below the text, as of floating windows
+	},
 })
 ```
 
@@ -98,6 +106,28 @@ cursor.
 It runs the `nml.preview` command (the page's URI as argument; it answers the page's URL) and
 sends `nml/cursor` notifications (`TextDocumentPositionParams`) when the cursor moves to
 another line. Other editors can do the same.
+
+## Images
+
+In Neovim 0.13, with a terminal that has the kitty graphics protocol (kitty, Ghostty,
+WezTerm), math, LaTeX, Graphviz and Typst are drawn rendered under their source, and images
+under their `![…](…)`, with `vim.ui.img`. Inline math is drawn under the cursor's line. A
+render that fails shows its error instead, and one being rendered says so. `:NmlImages` turns
+them off and on (`:NmlImages on`, `off`, `toggle`).
+
+The server renders with the workspace's programs and settings, as `nml build` does, and keeps
+the PNGs in `.nml/images`: renders are drawn in the color of `Normal`, at the size of the
+terminal's font, and again when the colorscheme changes. An image is drawn when its space is
+wholly in the window. Images from URLs are not drawn.
+
+In tmux, images go through tmux's passthrough to the terminal it runs in, which needs
+`set -g allow-passthrough on` (and `focus-events on`, so that images go when the pane is left).
+This works from Neovim 0.12.
+
+The size of the terminal's cells is read from the terminal. Over SSH, or when it is wrong, set
+`cell_size`.
+
+It uses the server's `textDocument/images` request, and its `nml/imagesChanged` notification.
 
 ## Outline
 
